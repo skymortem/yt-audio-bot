@@ -217,6 +217,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "🎵 <b>Audio Grabber Bot</b>\n\n"
         "Просто отправь ссылку на видео с YouTube / VK Video / RuTube / VK,\n"
         "и я пришлю тебе аудиофайл.\n\n"
+        "Или отправь <b>аудиофайл</b> — я сохраню его в ту же папку.\n\n"
         "Поддерживаемые источники:\n"
         "• youtube.com / youtu.be\n"
         "• vkvideo.ru\n"
@@ -299,6 +300,57 @@ async def handle_link(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         await msg.edit_text(f"❌ Ошибка: {err_msg}")
 
 
+async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Сохранить присланный аудиофайл в AUDIO_OUTPUT_DIR."""
+    user = update.effective_user
+    uid = user.id if user else 0
+
+    if not _is_allowed(uid):
+        await update.message.reply_text("⛔ Доступ запрещён.")
+        return
+
+    audio = update.message.audio
+    msg = await update.message.reply_text("⏳ Скачиваю аудиофайл...")
+
+    try:
+        # Определяем имя файла
+        if audio.file_name:
+            # Убираем путь, оставляем только имя
+            original_name = Path(audio.file_name).name
+        elif audio.title:
+            safe = re.sub(r"[^\w\.\-\(\) ]", "_", audio.title)[:80]
+            original_name = f"{safe}.{audio.mime_type.split('/')[-1] if audio.mime_type else 'mp3'}"
+        else:
+            original_name = f"audio_{int(time.time())}.mp3"
+
+        # Если файл уже есть — добавляем суффикс
+        dest_path = AUDIO_OUTPUT_DIR / original_name
+        counter = 1
+        while dest_path.exists():
+            stem = dest_path.stem.rstrip("_0123456789")
+            ext = dest_path.suffix
+            dest_path = AUDIO_OUTPUT_DIR / f"{stem}_{counter}{ext}"
+            counter += 1
+
+        # Скачиваем из Telegram
+        file = await context.bot.get_file(audio.file_id)
+        await file.download_to_drive(custom_path=str(dest_path))
+
+        size_mb = dest_path.stat().st_size // 1024 // 1024
+        await msg.edit_text(
+            f"✅ Аудио сохранено!\n"
+            f"🎵 <b>{dest_path.name}</b>\n"
+            f"💾 {size_mb} MB\n"
+            f"📁 {dest_path.parent}",
+            parse_mode="HTML",
+        )
+        logger.info("✅ Сохранён аудиофайл из Telegram: %s", dest_path)
+
+    except Exception as exc:
+        logger.exception("Ошибка при сохранении аудио из Telegram")
+        await msg.edit_text(f"❌ Ошибка: {str(exc)[:500]}")
+
+
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
         "🔹 Просто отправь ссылку на видео.\n"
@@ -322,6 +374,7 @@ def main() -> None:
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_link))
+    app.add_handler(MessageHandler(filters.AUDIO, handle_audio))
 
     logger.info("🚀 Бот запущен и слушает сообщения...")
     app.run_polling()
