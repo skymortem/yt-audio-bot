@@ -11,6 +11,8 @@ Restart=always
 RestartSec=5
 StandardOutput=journal
 StandardError=journal
+Environment=DENO_INSTALL=/root/.deno
+Environment=PATH=/root/.deno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 [Install]
 WantedBy=multi-user.target

@@ -38,7 +38,12 @@ nano .env
 
 ```bash
 # Системные
-apt install -y python3 python3-venv python3-pip ffmpeg
+apt install -y python3 python3-venv python3-pip ffmpeg curl
+
+# Deno — JS-рантайм для yt-dlp (нужен для cookies YouTube)
+curl -fsSL https://deno.land/install.sh | sh -s -- -y
+export DENO_INSTALL="$HOME/.deno"
+export PATH="$DENO_INSTALL/bin:$PATH"
 
 # Python
 python3 -m venv .venv
@@ -85,6 +90,11 @@ sudo ./install.sh
    COOKIES_FILE=/etc/yt-audio-bot/cookies.txt
    ```
 6. Перезапустите бота: `systemctl restart yt-audio-bot`
+
+> **Важно:** yt-dlp с cookies использует JS-решения YouTube.
+> На сервере должен быть установлен **deno** и в коде включён
+> `remote_components: "ejs:github"` (уже есть в main.py).
+> Без этого cookies будут вызывать ошибку *«Requested format is not available»*.
 
 ### Способ 2: Куки из Firefox напрямую
 

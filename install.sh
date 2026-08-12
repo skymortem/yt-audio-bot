@@ -14,10 +14,14 @@ echo "=========================================="
 echo " Установка YT Audio Grabber Bot"
 echo "=========================================="
 
-# --- 1. Системные зависимости ---
-echo "➡  Устанавливаю пакеты..."
+# --- 1. Системные зависимости + Deno ---
+echo "➡  Устанавливаю пакеты и Deno (JS-рантайм для yt-dlp)..."
 apt-get update -qq
 apt-get install -y -qq python3 python3-venv python3-pip ffmpeg curl
+# Deno — нужен для решения JS-задач YouTube при использовании cookies
+export DENO_INSTALL="/root/.deno"
+curl -fsSL https://deno.land/install.sh | sh -s -- -y
+export PATH="$DENO_INSTALL/bin:$PATH"
 
 # --- 2. Копируем файлы бота ---
 echo "➡  Копирую проект в ${REPO_DIR}..."
