@@ -113,7 +113,13 @@ def _estimate_audio_size(duration_sec: int | None) -> int:
 def _build_ydl_opts(output_dir: str) -> dict:
     """Собрать опции yt-dlp для конкретного видео."""
     opts: dict = {
-        "format": "bestaudio/best",
+        # Максимально отказоустойчивый формат:
+        # 1. bestaudio (m4a) — лучший аудиопоток в AAC
+        # 2. bestaudio (webm) — лучший аудиопоток в Opus
+        # 3. bestaudio — любой аудиопоток
+        # 4. best — любой комбинированный формат (видео+аудио)
+        #    из него FFmpeg всё равно вытащит аудио
+        "format": "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best",
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -128,10 +134,13 @@ def _build_ydl_opts(output_dir: str) -> dict:
         "ignoreerrors": False,
         "retries": 5,
         "fragment_retries": 5,
-        # --- Cookies ---
+        # --- Cookies (для обхода блокировок YouTube) ---
         "cookiefile": COOKIES_FILE or None,
-        # --- Геоблокировка ---
-        "extractor_args": {"youtube": ["skip=webpage"]} if COOKIES_FILE else {},
+        # --- JS-решения (для YouTube с cookies) ---
+        # Cookies заставляют YouTube проверять JS-вычисления.
+        # Без этого deno не может решить challenge и форматы не видны.
+        # ejs:github скачивает скрипт-решатель с GitHub.
+        "remote_components": "ejs:github",
     }
     return opts
 
