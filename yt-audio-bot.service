@@ -1,0 +1,16 @@
+[Unit]
+Description=YT Audio Grabber Telegram Bot
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/yt-audio-bot
+ExecStart=/opt/yt-audio-bot/.venv/bin/python3 main.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
